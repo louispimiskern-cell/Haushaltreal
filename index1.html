@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mein Haushalt">
+<meta name="theme-color" content="#ffffff">
+<title>Mein Haushalt</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  :root{
+    --bg:#ffffff;--bg2:#f5f5f5;--bg3:#eeeeee;
+    --text:#1a1a1a;--text2:#666666;--text3:#999999;
+    --border:#e0e0e0;--border2:#cccccc;
+    --green:#0F6E56;--green-bg:#E1F5EE;--green-mid:#1D9E75;
+    --red:#993C1D;--red-bg:#FAECE7;--red-mid:#D85A30;
+    --blue:#185FA5;--blue-bg:#E6F1FB;
+    --amber:#854F0B;--amber-bg:#FAEEDA;--amber-mid:#EF9F27;
+    --radius:12px;--radius-sm:8px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+      --text:#ffffff;--text2:#aeaeb2;--text3:#636366;
+      --border:#3a3a3c;--border2:#48484a;
+      --green:#5DCAA5;--green-bg:#0a2e20;--green-mid:#1D9E75;
+      --red:#F0997B;--red-bg:#3a1208;--red-mid:#D85A30;
+      --blue:#85B7EB;--blue-bg:#042c53;
+      --amber:#FAC775;--amber-bg:#2a1800;--amber-mid:#EF9F27;
+    }
+  }
+  html,body{height:100%;overflow:hidden;background:var(--bg3);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;}
+  .app{max-width:430px;margin:0 auto;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+  .hdr{background:var(--bg);border-bottom:0.5px solid var(--border);padding:env(safe-area-inset-top,14px) 16px 10px;padding-top:max(env(safe-area-inset-top),14px);}
+  .hdr-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .hdr h1{font-size:17px;font-weight:600;color:var(--text);}
+  .hdr .dt{font-size:12px;color:var(--text2);margin-top:2px;}
+  .hdr .uhr{font-size:13px;color:var(--text2);font-weight:500;}
+  .pages{flex:1;overflow:hidden;position:relative;}
+  .page{position:absolute;inset:0;overflow-y:auto;display:none;-webkit-overflow-scrolling:touch;padding-bottom:20px;}
+  .page.active{display:block;}
+  .sec{margin:10px 12px 0;}
+  .sec-title{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px;letter-spacing:.06em;text-transform:uppercase;}
+  .card{background:var(--bg);border-radius:var(--radius);border:0.5px solid var(--border);padding:14px 16px;margin-bottom:10px;}
+  .konto-big{font-size:30px;font-weight:600;color:var(--text);}
+  .konto-big.neg{color:var(--red);}.konto-big.pos{color:var(--green);}
+  .konto-sub{font-size:12px;color:var(--text2);}
+  .ziel-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .ziel-bar-bg{flex:1;background:var(--bg3);border-radius:4px;height:6px;overflow:hidden;}
+  .ziel-bar{height:6px;border-radius:4px;background:var(--green-mid);}
+  .ziel-lbl{font-size:11px;color:var(--text2);white-space:nowrap;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .stat-mini{background:var(--bg2);border-radius:var(--radius-sm);padding:10px 12px;}
+  .stat-mini .lbl{font-size:11px;color:var(--text2);}
+  .stat-mini .val{font-size:15px;font-weight:600;margin-top:2px;color:var(--text);}
+  .val-inc{color:var(--green)!important;}.val-exp{color:var(--red)!important;}
+  .budget-card{background:var(--bg);border-radius:var(--radius);border:0.5px solid var(--border);padding:13px 14px;margin-bottom:8px;}
+  .budget-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+  .budget-name{font-size:14px;font-weight:600;color:var(--text);}
+  .budget-amounts{font-size:12px;color:var(--text2);}
+  .budget-bar-bg{background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;}
+  .budget-bar{height:8px;border-radius:4px;background:var(--green-mid);transition:width .3s;}
+  .budget-bar.warn{background:var(--amber-mid);}.budget-bar.danger{background:var(--red-mid);}
+  .budget-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+  .budget-rest{font-size:13px;font-weight:600;}
+  .budget-rest.ok{color:var(--green);}.budget-rest.warn{color:var(--amber);}.budget-rest.over{color:var(--red);}
+  .budget-book-btn{font-size:12px;padding:6px 12px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text2);cursor:pointer;}
+  .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .qbtn{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:13px 12px;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;}
+  .qbtn:active{background:var(--bg2);}
+  .qbtn .qi{font-size:20px;color:var(--green-mid);margin-bottom:5px;display:block;}
+  .qbtn .qn{font-size:14px;font-weight:600;color:var(--text);}
+  .qbtn .qs{font-size:11px;color:var(--text2);margin-top:2px;}
+  .frow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border);}
+  .frow:last-child{border-bottom:none;}
+  .f-name{font-size:13px;color:var(--text);}
+  .f-day{font-size:11px;color:var(--text2);}
+  .f-amt{font-size:13px;font-weight:600;color:var(--red);}
+  .f-soon{color:var(--amber)!important;}
+  .form-wrap{background:var(--bg2);border-radius:var(--radius-sm);padding:14px;margin-top:8px;display:none;}
+  .form-wrap.open{display:block;}
+  .finput{width:100%;border:0.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);padding:11px 12px;font-size:16px;color:var(--text);font-family:inherit;margin-bottom:9px;outline:none;}
+  .finput:focus{border-color:var(--green-mid);}
+  .fselect{width:100%;border:0.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);padding:11px 12px;font-size:15px;color:var(--text);font-family:inherit;margin-bottom:9px;outline:none;-webkit-appearance:none;}
+  .flabel{font-size:12px;color:var(--text2);margin-bottom:4px;display:block;font-weight:500;}
+  .type-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;}
+  .tbtn{border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px;font-size:14px;font-weight:600;cursor:pointer;background:var(--bg2);color:var(--text2);}
+  .tbtn.ae{background:var(--red-bg);color:var(--red);border-color:var(--red-mid);}
+  .tbtn.ai{background:var(--green-bg);color:var(--green);border-color:var(--green-mid);}
+  .sbtn{width:100%;padding:13px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius-sm);font-size:15px;font-weight:600;color:var(--text);cursor:pointer;margin-top:4px;}
+  .sbtn:active{background:var(--bg2);}
+  .sbtn.primary{background:var(--green-bg);color:var(--green);border-color:var(--green-mid);}
+  .open-btn{width:100%;background:var(--bg);border:0.5px dashed var(--border2);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .tx-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:0.5px solid var(--border);}
+  .tx-item:last-child{border-bottom:none;}
+  .tx-ico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .tx-ico.e{background:var(--red-bg);color:var(--red);}.tx-ico.i{background:var(--green-bg);color:var(--green);}
+  .tx-info{flex:1;min-width:0;}
+  .tx-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tx-meta{font-size:11px;color:var(--text2);margin-top:1px;}
+  .tx-amt{font-size:15px;font-weight:600;flex-shrink:0;}
+  .tx-amt.n{color:var(--red);}.tx-amt.p{color:var(--green);}
+  .del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:4px;flex-shrink:0;}
+  .empty{text-align:center;padding:24px 0;font-size:13px;color:var(--text2);}
+  .hh-item{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:0.5px solid var(--border);}
+  .hh-item:last-child{border-bottom:none;}
+  .hh-name{flex:1;font-size:13px;color:var(--text);}
+  .hh-day{font-size:11px;color:var(--text2);white-space:nowrap;flex-shrink:0;}
+  .hh-amt{font-size:13px;font-weight:600;white-space:nowrap;flex-shrink:0;}
+  .hh-amt.out{color:var(--red);}.hh-amt.inn{color:var(--green);}.hh-amt.bud{color:var(--blue);}
+  .hh-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:3px 5px;flex-shrink:0;}
+  .uebar-bg{background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;margin-top:10px;}
+  .uebar{height:8px;border-radius:4px;background:var(--green-mid);}
+  .uebar.warn{background:var(--amber-mid);}.uebar.danger{background:var(--red-mid);}
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px;}
+  .cat-chip{border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;cursor:pointer;font-size:13px;color:var(--text2);background:var(--bg2);text-align:center;}
+  .cat-chip.sel{border-color:var(--green-mid);color:var(--green);background:var(--green-bg);font-weight:600;}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+  .bar-lbl{font-size:12px;color:var(--text2);width:95px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bar-bg{flex:1;background:var(--bg3);border-radius:4px;height:20px;overflow:hidden;}
+  .bar-fill{height:20px;border-radius:4px;background:var(--green-mid);display:flex;align-items:center;padding:0 7px;min-width:4px;}
+  .bar-val{font-size:11px;color:var(--green-bg);font-weight:600;white-space:nowrap;}
+  .nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:0.5px solid var(--border);padding:8px 0;padding-bottom:max(env(safe-area-inset-bottom),8px);}
+  .nb{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:5px 2px;border:none;background:transparent;color:var(--text2);font-size:10px;font-family:inherit;font-weight:500;}
+  .nb i{font-size:22px;}.nb.active{color:var(--green-mid);}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:flex-end;justify-content:center;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--bg);border-radius:var(--radius) var(--radius) 0 0;padding:20px 16px;width:100%;max-width:430px;padding-bottom:max(env(safe-area-inset-bottom),20px);}
+  .modal h2{font-size:16px;font-weight:600;margin-bottom:14px;color:var(--text);}
+  .badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;margin-left:5px;}
+  .badge.fix{background:var(--blue-bg);color:var(--blue);}
+  .badge.bud{background:var(--green-bg);color:var(--green);}
+  .heute-bar-bg{background:var(--bg3);border-radius:4px;height:6px;overflow:hidden;margin-bottom:10px;}
+  .heute-bar{height:6px;border-radius:4px;background:var(--green-mid);}
+  .heute-bar.warn{background:var(--amber-mid);}.heute-bar.danger{background:var(--red-mid);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div><h1>Mein Haushalt</h1><div class="dt" id="hdr-date"></div></div>
+      <div class="uhr" id="hdr-time"></div>
+    </div>
+  </div>
+
+  <div class="pages">
+    <div id="page-home" class="page active">
+      <div class="sec">
+        <div class="sec-title">Kontostand</div>
+        <div class="card">
+          <div class="konto-sub">Aktuell verfügbar</div>
+          <div class="konto-big" id="konto-val">0,00 €</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button onclick="editKonto()" style="flex:1;font-size:12px;padding:7px 0;border:0.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text2);cursor:pointer;font-family:inherit;"><i class="ti ti-edit"></i> Anpassen</button>
+            <button onclick="editZiel()" style="flex:1;font-size:12px;padding:7px 0;border:0.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text2);cursor:pointer;font-family:inherit;"><i class="ti ti-target"></i> Sparziel</button>
+          </div>
+          <div class="ziel-row" id="ziel-row" style="display:none;">
+            <span class="ziel-lbl">Ziel</span>
+            <div class="ziel-bar-bg"><div class="ziel-bar" id="ziel-bar" style="width:0%"></div></div>
+            <span class="ziel-lbl" id="ziel-pct">0%</span>
+            <span class="ziel-lbl" id="ziel-target"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Monatliche Budgets</div>
+        <div id="budget-cards-home"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Heute — <span id="heute-summe">0,00 €</span> ausgegeben</div>
+        <div class="card" style="padding:10px 16px 14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:5px;">
+            <span>Tagesbudget verbraucht</span><span id="heute-pct">0%</span>
+          </div>
+          <div class="heute-bar-bg"><div class="heute-bar" id="heute-bar" style="width:0%"></div></div>
+          <div id="today-list"><div class="empty">Noch keine Buchungen heute.</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Schnelleingabe</div>
+        <div class="quick-grid">
+          <button class="qbtn" onclick="quickAdd('tanken','Tanken','ti-gas-station')"><span class="qi"><i class="ti ti-gas-station"></i></span><span class="qn">Tanken</span><span class="qs" id="qs-tanken">Kraftstoff</span></button>
+          <button class="qbtn" onclick="quickAdd('tagesbedarf','Tagesbedarf','ti-shopping-bag')"><span class="qi"><i class="ti ti-shopping-bag"></i></span><span class="qn">Tagesbedarf</span><span class="qs" id="qs-tagesbedarf">Alltägliches</span></button>
+          <button class="qbtn" onclick="quickAdd('lebensmittel','Lebensmittel','ti-basket')"><span class="qi"><i class="ti ti-basket"></i></span><span class="qn">Lebensmittel</span><span class="qs" id="qs-lebensmittel">Einkauf</span></button>
+          <button class="qbtn" onclick="quickAdd('sonstiges','Sonstiges','ti-dots')"><span class="qi"><i class="ti ti-dots"></i></span><span class="qn">Sonstiges</span><span class="qs">Andere</span></button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Eigene Buchung</div>
+        <button class="open-btn" onclick="toggleForm('main-form')"><i class="ti ti-plus"></i> Betrag &amp; Kategorie eingeben</button>
+        <div class="form-wrap" id="main-form">
+          <div class="type-row">
+            <button class="tbtn ae" id="mt-exp" onclick="setMType('expense')">− Ausgabe</button>
+            <button class="tbtn" id="mt-inc" onclick="setMType('income')">+ Einnahme</button>
+          </div>
+          <label class="flabel">Betrag (€)</label>
+          <input class="finput" type="number" id="m-amt" placeholder="0,00" min="0" step="0.01" inputmode="decimal">
+          <label class="flabel">Beschreibung</label>
+          <input class="finput" type="text" id="m-desc" placeholder="z. B. Edeka">
+          <label class="flabel">Kategorie</label>
+          <div class="cat-grid" id="m-cat-grid"></div>
+          <label class="flabel">Budget verknüpfen (optional)</label>
+          <select class="fselect" id="m-budget-link"><option value="">— kein Budget —</option></select>
+          <button class="sbtn primary" onclick="addManual()">Buchen</button>
+        </div>
+      </div>
+
+      <div class="sec" style="margin-bottom:16px;">
+        <div class="sec-title">Nächste Fälligkeiten</div>
+        <div class="card" style="padding:10px 16px;" id="fälligkeiten-home"></div>
+      </div>
+    </div>
+
+    <div id="page-history" class="page">
+      <div style="padding:14px 16px 8px;background:var(--bg);border-bottom:0.5px solid var(--border);">
+        <h1 style="font-size:17px;font-weight:600;color:var(--text);">Verlauf</h1>
+      </div>
+      <div class="sec" style="margin-bottom:16px;">
+        <div class="card" style="padding:10px 16px;" id="all-list"><div class="empty">Noch keine Buchungen.</div></div>
+      </div>
+    </div>
+
+    <div id="page-stats" class="page">
+      <div style="padding:14px 16px 8px;background:var(--bg);border-bottom:0.5px solid var(--border);">
+        <h1 style="font-size:17px;font-weight:600;color:var(--text);">Monatsstatistik</h1>
+      </div>
+      <div class="sec">
+        <div class="stat-grid">
+          <div class="stat-mini"><div class="lbl">Einnahmen</div><div class="val val-inc" id="s-income">0,00 €</div></div>
+          <div class="stat-mini"><div class="lbl">Ausgaben</div><div class="val val-exp" id="s-expense">0,00 €</div></div>
+          <div class="stat-mini"><div class="lbl">Überschuss</div><div class="val" id="s-surplus">0,00 €</div></div>
+          <div class="stat-mini"><div class="lbl">Fixkosten</div><div class="val" id="s-fixed">0,00 €</div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-title">Ausgaben nach Kategorie</div>
+        <div class="card" style="padding:12px 16px;" id="cat-chart"><div class="empty">Noch keine Daten.</div></div>
+      </div>
+      <div class="sec" style="margin-bottom:16px;">
+        <div class="sec-title">Einnahmen</div>
+        <div class="card" style="padding:10px 16px;" id="income-list"><div class="empty">Keine Einnahmen.</div></div>
+      </div>
+    </div>
+
+    <div id="page-hh" class="page">
+      <div style="padding:14px 16px 8px;background:var(--bg);border-bottom:0.5px solid var(--border);">
+        <h1 style="font-size:17px;font-weight:600;color:var(--text);">Haushaltsrechnung</h1>
+      </div>
+      <div class="sec">
+        <div class="sec-title">Übersicht</div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:13px;color:var(--text2);">Einnahmen</span><span style="font-size:14px;font-weight:600;color:var(--green);" id="hh-ein-total">0,00 €</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:7px;"><span style="font-size:13px;color:var(--text2);">Fixkosten</span><span style="font-size:14px;font-weight:600;color:var(--red);" id="hh-fix-total">0,00 €</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:7px;"><span style="font-size:13px;color:var(--text2);">Budgets gesamt</span><span style="font-size:14px;font-weight:600;color:var(--blue);" id="hh-bud-total">0,00 €</span></div>
+          <div style="border-top:0.5px solid var(--border);margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;align-items:baseline;">
+            <span style="font-size:14px;font-weight:600;color:var(--text);">Überschuss</span>
+            <span style="font-size:20px;font-weight:600;" id="hh-ueberschuss">0,00 €</span>
+          </div>
+          <div class="uebar-bg"><div class="uebar" id="hh-uebar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Einnahmen</div>
+        <div class="card" style="padding:10px 16px;">
+          <div id="hh-ein-list"><div class="empty">Noch keine Einnahmen.</div></div>
+          <button class="open-btn" style="margin-top:8px;" onclick="toggleForm('hh-ein-form')"><i class="ti ti-plus"></i> Einnahme hinzufügen</button>
+          <div class="form-wrap" id="hh-ein-form">
+            <label class="flabel">Bezeichnung</label>
+            <input class="finput" id="hh-ein-name" placeholder="z. B. Gehalt">
+            <label class="flabel">Betrag (€ / Monat)</label>
+            <input class="finput" type="number" id="hh-ein-amt" placeholder="0,00" step="0.01" inputmode="decimal">
+            <label class="flabel">Eingang am (Tag des Monats)</label>
+            <input class="finput" type="number" id="hh-ein-day" placeholder="z. B. 1" min="1" max="31">
+            <button class="sbtn primary" onclick="addHHEin()">Hinzufügen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Fixkosten <span class="badge fix">Festes Datum</span></div>
+        <div class="card" style="padding:10px 16px;">
+          <div id="hh-fix-list"><div class="empty">Noch keine Fixkosten.</div></div>
+          <button class="open-btn" style="margin-top:8px;" onclick="toggleForm('hh-fix-form')"><i class="ti ti-plus"></i> Fixkosten hinzufügen</button>
+          <div class="form-wrap" id="hh-fix-form">
+            <label class="flabel">Bezeichnung</label>
+            <input class="finput" id="hh-fix-name" placeholder="z. B. Miete">
+            <label class="flabel">Betrag (€ / Monat)</label>
+            <input class="finput" type="number" id="hh-fix-amt" placeholder="0,00" step="0.01" inputmode="decimal">
+            <label class="flabel">Fällig am (Tag des Monats)</label>
+            <input class="finput" type="number" id="hh-fix-day" placeholder="z. B. 1" min="1" max="31">
+            <button class="sbtn primary" onclick="addHHFix()">Hinzufügen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" style="margin-bottom:16px;">
+        <div class="sec-title">Budgets <span class="badge bud">Monatlich variabel</span></div>
+        <div class="card" style="padding:10px 16px;">
+          <div id="hh-bud-list"><div class="empty">Noch keine Budgets.</div></div>
+          <button class="open-btn" style="margin-top:8px;" onclick="toggleForm('hh-bud-form')"><i class="ti ti-plus"></i> Budget hinzufügen</button>
+          <div class="form-wrap" id="hh-bud-form">
+            <label class="flabel">Bezeichnung</label>
+            <input class="finput" id="hh-bud-name" placeholder="z. B. Lebensmittel">
+            <label class="flabel">Monatliches Budget (€)</label>
+            <input class="finput" type="number" id="hh-bud-amt" placeholder="0,00" step="0.01" inputmode="decimal">
+            <label class="flabel">Kategorie verknüpfen (für Schnelleingabe)</label>
+            <select class="fselect" id="hh-bud-cat"><option value="">— automatisch —</option></select>
+            <button class="sbtn primary" onclick="addHHBud()">Budget anlegen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nb active" id="nav-home" onclick="showPage('home')"><i class="ti ti-home"></i>Übersicht</button>
+    <button class="nb" id="nav-history" onclick="showPage('history')"><i class="ti ti-list"></i>Verlauf</button>
+    <button class="nb" id="nav-stats" onclick="showPage('stats')"><i class="ti ti-chart-bar"></i>Statistik</button>
+    <button class="nb" id="nav-hh" onclick="showPage('hh')"><i class="ti ti-calculator"></i>Haushalt</button>
+  </nav>
+</div>
+
+<div class="modal-bg" id="budget-modal">
+  <div class="modal">
+    <h2 id="modal-title">Auf Budget buchen</h2>
+    <label class="flabel">Betrag (€)</label>
+    <input class="finput" type="number" id="modal-amt" placeholder="0,00" step="0.01" inputmode="decimal">
+    <label class="flabel">Beschreibung</label>
+    <input class="finput" id="modal-desc" placeholder="z. B. Rewe">
+    <input type="hidden" id="modal-budget-id">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+      <button class="sbtn" onclick="closeBudgetModal()">Abbrechen</button>
+      <button class="sbtn primary" onclick="bookOnBudget()">Buchen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS=[
+  {id:'tanken',name:'Tanken',icon:'ti-gas-station'},
+  {id:'tagesbedarf',name:'Tagesbedarf',icon:'ti-shopping-bag'},
+  {id:'lebensmittel',name:'Lebensmittel',icon:'ti-basket'},
+  {id:'restaurant',name:'Restaurant',icon:'ti-tools-kitchen-2'},
+  {id:'transport',name:'Transport',icon:'ti-car'},
+  {id:'wohnen',name:'Wohnen',icon:'ti-home'},
+  {id:'freizeit',name:'Freizeit',icon:'ti-playlist'},
+  {id:'gesundheit',name:'Gesundheit',icon:'ti-heart'},
+  {id:'sonstiges',name:'Sonstiges',icon:'ti-dots'},
+];
+
+function ls(k,d){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):d;}catch{return d;}}
+function ss(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+let txs=ls('hh_txs',[]);
+let hhEin=ls('hh_ein',[]);
+let hhFix=ls('hh_fix',[]);
+let hhBud=ls('hh_bud',[]);
+let kontostand=ls('hh_konto',0);
+let sparziel=ls('hh_ziel',0);
+let mType='expense';
+let mCat='lebensmittel';
+
+function fmt(n){return new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+' €';}
+function nowDate(){return new Date().toISOString().slice(0,10);}
+function nowTs(){return Date.now();}
+function todayDay(){return new Date().getDate();}
+function monthKey(){const n=new Date();return n.getFullYear()+'-'+(n.getMonth()+1);}
+
+function updateClock(){
+  const n=new Date();
+  const days=['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const months=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  document.getElementById('hdr-date').textContent=days[n.getDay()]+', '+n.getDate()+'. '+months[n.getMonth()]+' '+n.getFullYear();
+  document.getElementById('hdr-time').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+}
+setInterval(updateClock,1000);
+updateClock();
+
+function showPage(p){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(e=>e.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  renderAll();
+}
+
+function toggleForm(id){document.getElementById(id).classList.toggle('open');}
+
+function setMType(t){
+  mType=t;
+  document.getElementById('mt-exp').className='tbtn'+(t==='expense'?' ae':'');
+  document.getElementById('mt-inc').className='tbtn'+(t==='income'?' ai':'');
+}
+
+function renderCatGrid(){
+  document.getElementById('m-cat-grid').innerHTML=CATS.map(c=>
+    `<div class="cat-chip${c.id===mCat?' sel':''}" onclick="selCat('${c.id}')"><i class="ti ${c.icon}"></i> ${c.name}</div>`
+  ).join('');
+}
+function selCat(id){mCat=id;renderCatGrid();}
+
+function updateBudgetSelect(){
+  const sel=document.getElementById('m-budget-link');
+  sel.innerHTML='<option value="">— kein Budget —</option>'+hhBud.map(b=>`<option value="${b.id}">${b.name} (${fmt(b.amt)}/Mo)</option>`).join('');
+}
+function updateCatSelect(){
+  const sel=document.getElementById('hh-bud-cat');
+  sel.innerHTML='<option value="">— automatisch —</option>'+CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function getBudgetSpent(budgetId){
+  const mk=monthKey();
+  return txs.filter(t=>t.type==='expense'&&t.budgetId===budgetId&&t.monthKey===mk).reduce((s,t)=>s+t.amt,0);
+}
+function getLinkedBudget(catId){
+  const b=hhBud.find(b=>b.catLink===catId);
+  return b?b.id:null;
+}
+
+function addManual(){
+  const amt=parseFloat(document.getElementById('m-amt').value);
+  if(!amt||amt<=0){alert('Bitte einen Betrag eingeben.');return;}
+  const desc=document.getElementById('m-desc').value.trim()||CATS.find(c=>c.id===mCat).name;
+  const cat=CATS.find(c=>c.id===mCat);
+  const budgetId=document.getElementById('m-budget-link').value||null;
+  const tx={id:nowTs(),type:mType,amt:parseFloat(amt.toFixed(2)),cat:mCat,icon:cat.icon,desc,date:nowDate(),ts:nowTs(),monthKey:monthKey(),budgetId:mType==='expense'?budgetId:null};
+  txs.push(tx);ss('hh_txs',txs);
+  kontostand=parseFloat((kontostand+(mType==='expense'?-tx.amt:tx.amt)).toFixed(2));
+  ss('hh_konto',kontostand);
+  document.getElementById('m-amt').value='';
+  document.getElementById('m-desc').value='';
+  document.getElementById('main-form').classList.remove('open');
+  renderAll();
+}
+
+function quickAdd(catId,catName,icon){
+  const amtStr=prompt(catName+' – Betrag in € eingeben:');
+  if(!amtStr)return;
+  const amt=parseFloat(amtStr.replace(',','.'));
+  if(isNaN(amt)||amt<=0)return;
+  const budgetId=getLinkedBudget(catId);
+  txs.push({id:nowTs(),type:'expense',amt:parseFloat(amt.toFixed(2)),cat:catId,icon,desc:catName,date:nowDate(),ts:nowTs(),monthKey:monthKey(),budgetId});
+  ss('hh_txs',txs);
+  kontostand=parseFloat((kontostand-amt).toFixed(2));
+  ss('hh_konto',kontostand);
+  renderAll();
+}
+
+function openBudgetModal(budgetId){
+  const b=hhBud.find(b=>b.id===budgetId);
+  if(!b)return;
+  document.getElementById('modal-title').textContent='Buchen: '+b.name;
+  document.getElementById('modal-budget-id').value=budgetId;
+  document.getElementById('modal-amt').value='';
+  document.getElementById('modal-desc').value='';
+  document.getElementById('budget-modal').classList.add('open');
+}
+function closeBudgetModal(){document.getElementById('budget-modal').classList.remove('open');}
+function bookOnBudget(){
+  const budgetId=parseInt(document.getElementById('modal-budget-id').value);
+  const amt=parseFloat(document.getElementById('modal-amt').value);
+  if(!amt||amt<=0){alert('Betrag eingeben.');return;}
+  const b=hhBud.find(b=>b.id===budgetId);
+  const desc=document.getElementById('modal-desc').value.trim()||b.name;
+  const catId=b.catLink||'sonstiges';
+  const cat=CATS.find(c=>c.id===catId)||CATS[8];
+  txs.push({id:nowTs(),type:'expense',amt:parseFloat(amt.toFixed(2)),cat:catId,icon:cat.icon,desc,date:nowDate(),ts:nowTs(),monthKey:monthKey(),budgetId});
+  ss('hh_txs',txs);
+  kontostand=parseFloat((kontostand-amt).toFixed(2));
+  ss('hh_konto',kontostand);
+  closeBudgetModal();
+  renderAll();
+}
+
+function delTx(id){
+  const tx=txs.find(t=>t.id===id);
+  if(!tx)return;
+  kontostand=parseFloat((kontostand+(tx.type==='expense'?tx.amt:-tx.amt)).toFixed(2));
+  txs=txs.filter(t=>t.id!==id);
+  ss('hh_txs',txs);ss('hh_konto',kontostand);
+  renderAll();
+}
+
+function editKonto(){
+  const v=prompt('Aktuellen Kontostand eingeben (€):',kontostand.toFixed(2).replace('.',','));
+  if(v===null)return;
+  const n=parseFloat(v.replace(',','.'));
+  if(!isNaN(n)){kontostand=parseFloat(n.toFixed(2));ss('hh_konto',kontostand);renderAll();}
+}
+function editZiel(){
+  const v=prompt('Sparziel eingeben (€, 0 = deaktivieren):',sparziel.toFixed(2).replace('.',','));
+  if(v===null)return;
+  const n=parseFloat(v.replace(',','.'));
+  if(!isNaN(n)&&n>=0){sparziel=parseFloat(n.toFixed(2));ss('hh_ziel',sparziel);renderAll();}
+}
+
+function addHHEin(){
+  const name=document.getElementById('hh-ein-name').value.trim();
+  const amt=parseFloat(document.getElementById('hh-ein-amt').value);
+  const day=parseInt(document.getElementById('hh-ein-day').value)||1;
+  if(!name||!amt||amt<=0){alert('Name und Betrag eingeben.');return;}
+  hhEin.push({id:nowTs(),name,amt:parseFloat(amt.toFixed(2)),day});
+  ss('hh_ein',hhEin);
+  ['hh-ein-name','hh-ein-amt','hh-ein-day'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('hh-ein-form').classList.remove('open');
+  renderAll();
+}
+function addHHFix(){
+  const name=document.getElementById('hh-fix-name').value.trim();
+  const amt=parseFloat(document.getElementById('hh-fix-amt').value);
+  const day=parseInt(document.getElementById('hh-fix-day').value)||1;
+  if(!name||!amt||amt<=0){alert('Name und Betrag eingeben.');return;}
+  hhFix.push({id:nowTs(),name,amt:parseFloat(amt.toFixed(2)),day});
+  ss('hh_fix',hhFix);
+  ['hh-fix-name','hh-fix-amt','hh-fix-day'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('hh-fix-form').classList.remove('open');
+  renderAll();
+}
+function addHHBud(){
+  const name=document.getElementById('hh-bud-name').value.trim();
+  const amt=parseFloat(document.getElementById('hh-bud-amt').value);
+  const catLink=document.getElementById('hh-bud-cat').value||null;
+  if(!name||!amt||amt<=0){alert('Name und Betrag eingeben.');return;}
+  hhBud.push({id:nowTs(),name,amt:parseFloat(amt.toFixed(2)),catLink});
+  ss('hh_bud',hhBud);
+  ['hh-bud-name','hh-bud-amt'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('hh-bud-form').classList.remove('open');
+  renderAll();
+}
+function delItem(type,id){
+  if(type==='ein'){hhEin=hhEin.filter(x=>x.id!==id);ss('hh_ein',hhEin);}
+  else if(type==='fix'){hhFix=hhFix.filter(x=>x.id!==id);ss('hh_fix',hhFix);}
+  else if(type==='bud'){hhBud=hhBud.filter(x=>x.id!==id);ss('hh_bud',hhBud);}
+  renderAll();
+}
+
+function txHTML(tx){
+  const isE=tx.type==='expense';
+  const budLabel=tx.budgetId?hhBud.find(b=>b.id===tx.budgetId)?.name:'';
+  return `<div class="tx-item">
+    <div class="tx-ico ${isE?'e':'i'}"><i class="ti ${tx.icon||'ti-dots'}"></i></div>
+    <div class="tx-info">
+      <div class="tx-name">${tx.desc}</div>
+      <div class="tx-meta">${tx.date}${budLabel?' · '+budLabel:''}</div>
+    </div>
+    <div class="tx-amt ${isE?'n':'p'}">${isE?'−':'+'}${fmt(tx.amt)}</div>
+    <button class="del-btn" onclick="delTx(${tx.id})" aria-label="Löschen"><i class="ti ti-trash"></i></button>
+  </div>`;
+}
+
+function renderAll(){
+  updateBudgetSelect();
+  updateCatSelect();
+  renderCatGrid();
+
+  const today=nowDate();
+  const mk=monthKey();
+  const todayTxs=txs.filter(t=>t.date===today).sort((a,b)=>b.ts-a.ts);
+  const todayExp=todayTxs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0);
+  const monthExp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0);
+  const monthInc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0);
+  const hhEinTotal=hhEin.reduce((s,i)=>s+i.amt,0);
+  const hhFixTotal=hhFix.reduce((s,i)=>s+i.amt,0);
+  const hhBudTotal=hhBud.reduce((s,i)=>s+i.amt,0);
+  const ueberschuss=hhEinTotal-hhFixTotal-hhBudTotal;
+
+  const kv=document.getElementById('konto-val');
+  kv.textContent=(kontostand>=0?'+':'')+fmt(kontostand);
+  kv.className='konto-big'+(kontostand<0?' neg':kontostand>0?' pos':'');
+
+  if(sparziel>0){
+    document.getElementById('ziel-row').style.display='flex';
+    const pct=Math.min(100,Math.max(0,Math.round(kontostand/sparziel*100)));
+    document.getElementById('ziel-bar').style.width=pct+'%';
+    document.getElementById('ziel-pct').textContent=pct+'%';
+    document.getElementById('ziel-target').textContent='von '+fmt(sparziel);
+  } else {
+    document.getElementById('ziel-row').style.display='none';
+  }
+
+  const bcEl=document.getElementById('budget-cards-home');
+  if(!hhBud.length){
+    bcEl.innerHTML='<div class="empty" style="padding:8px 0 4px;">Keine Budgets. Im Tab <strong>Haushalt</strong> anlegen.</div>';
+  } else {
+    bcEl.innerHTML=hhBud.map(b=>{
+      const spent=getBudgetSpent(b.id);
+      const rest=b.amt-spent;
+      const pct=Math.min(100,Math.round(spent/b.amt*100));
+      const rc=pct>90?'over':pct>70?'warn':'ok';
+      const bc=pct>90?'danger':pct>70?'warn':'';
+      return `<div class="budget-card">
+        <div class="budget-header"><div class="budget-name">${b.name}</div><div class="budget-amounts">${fmt(spent)} / ${fmt(b.amt)}</div></div>
+        <div class="budget-bar-bg"><div class="budget-bar ${bc}" style="width:${pct}%"></div></div>
+        <div class="budget-footer">
+          <div class="budget-rest ${rc}">${rest>=0?fmt(rest)+' übrig':'−'+fmt(Math.abs(rest))+' überzogen'}</div>
+          <button class="budget-book-btn" onclick="openBudgetModal(${b.id})"><i class="ti ti-plus"></i> Buchen</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('heute-summe').textContent=fmt(todayExp);
+  const tagesRef=ueberschuss>0?ueberschuss/30:200;
+  const hPct=Math.min(100,Math.round(todayExp/tagesRef*100));
+  document.getElementById('heute-pct').textContent=hPct+'%';
+  const hb=document.getElementById('heute-bar');
+  hb.style.width=hPct+'%';
+  hb.className='heute-bar'+(hPct>90?' danger':hPct>70?' warn':'');
+  document.getElementById('today-list').innerHTML=todayTxs.length?todayTxs.map(txHTML).join(''):'<div class="empty">Noch keine Buchungen heute.</div>';
+
+  ['tanken','tagesbedarf','lebensmittel'].forEach(catId=>{
+    const linked=hhBud.find(b=>b.catLink===catId);
+    const el=document.getElementById('qs-'+catId);
+    if(el&&linked){
+      const spent=getBudgetSpent(linked.id);
+      const rest=linked.amt-spent;
+      el.textContent=fmt(rest)+' übrig';
+      el.style.color=rest<0?'var(--red)':rest<linked.amt*0.2?'var(--amber)':'var(--text2)';
+    }
+  });
+
+  const sorted=[...txs].sort((a,b)=>b.ts-a.ts);
+  document.getElementById('all-list').innerHTML=sorted.length?sorted.map(txHTML).join(''):'<div class="empty">Noch keine Buchungen.</div>';
+
+  document.getElementById('s-income').textContent=fmt(monthInc);
+  document.getElementById('s-expense').textContent=fmt(monthExp);
+  const sEl=document.getElementById('s-surplus');
+  sEl.textContent=fmt(ueberschuss);
+  sEl.className='val'+(ueberschuss>=0?' val-inc':' val-exp');
+  document.getElementById('s-fixed').textContent=fmt(hhFixTotal);
+
+  const catTotals={};
+  CATS.forEach(c=>{catTotals[c.id]=0;});
+  txs.filter(t=>t.type==='expense').forEach(t=>{catTotals[t.cat]=(catTotals[t.cat]||0)+t.amt;});
+  const maxV=Math.max(...Object.values(catTotals),1);
+  const usedCats=CATS.filter(c=>catTotals[c.id]>0).sort((a,b)=>catTotals[b.id]-catTotals[a.id]);
+  document.getElementById('cat-chart').innerHTML=usedCats.length?usedCats.map(c=>
+    `<div class="bar-row"><div class="bar-lbl"><i class="ti ${c.icon}"></i> ${c.name}</div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round(catTotals[c.id]/maxV*100)}%"><span class="bar-val">${fmt(catTotals[c.id])}</span></div></div></div>`
+  ).join(''):'<div class="empty">Noch keine Daten.</div>';
+
+  const incs=sorted.filter(t=>t.type==='income');
+  document.getElementById('income-list').innerHTML=incs.length?incs.map(txHTML).join(''):'<div class="empty">Keine Einnahmen.</div>';
+
+  document.getElementById('hh-ein-total').textContent=fmt(hhEinTotal);
+  document.getElementById('hh-fix-total').textContent=fmt(hhFixTotal);
+  document.getElementById('hh-bud-total').textContent=fmt(hhBudTotal);
+  const uEl=document.getElementById('hh-ueberschuss');
+  uEl.textContent=fmt(ueberschuss);
+  uEl.style.color=ueberschuss>=0?'var(--green)':'var(--red)';
+  if(hhEinTotal>0){
+    const p=Math.min(100,Math.round((hhFixTotal+hhBudTotal)/hhEinTotal*100));
+    const ub=document.getElementById('hh-uebar');
+    ub.style.width=p+'%';
+    ub.className='uebar'+(p>90?' danger':p>70?' warn':'');
+  }
+
+  const renderHHList=(items,elId,type)=>{
+    const el=document.getElementById(elId);
+    if(!items.length){el.innerHTML='<div class="empty">Noch keine Einträge.</div>';return;}
+    el.innerHTML=items.map(i=>`<div class="hh-item">
+      <div class="hh-name">${i.name}${i.catLink?` <span style="font-size:10px;color:var(--text2);">→ ${CATS.find(c=>c.id===i.catLink)?.name||''}</span>`:''}</div>
+      ${i.day?`<div class="hh-day">am ${i.day}.</div>`:''}
+      <div class="hh-amt ${type==='fix'?'out':type==='ein'?'inn':'bud'}">${type==='fix'?'−':type==='ein'?'+':''}${fmt(i.amt)}${type==='bud'?'/Mo':''}</div>
+      <button class="hh-del" onclick="delItem('${type}',${i.id})" aria-label="Löschen"><i class="ti ti-trash"></i></button>
+    </div>`).join('');
+  };
+  renderHHList(hhEin,'hh-ein-list','ein');
+  renderHHList(hhFix,'hh-fix-list','fix');
+  renderHHList(hhBud,'hh-bud-list','bud');
+
+  const curDay=todayDay();
+  const allFaellig=[
+    ...hhFix.map(i=>({...i,t:'fix'})),
+    ...hhEin.map(i=>({...i,t:'ein'}))
+  ].filter(i=>i.day&&i.day>=curDay).sort((a,b)=>a.day-b.day).slice(0,5);
+  document.getElementById('fälligkeiten-home').innerHTML=allFaellig.length?allFaellig.map(i=>{
+    const diff=i.day-curDay;
+    const soon=diff<=3&&i.t==='fix';
+    return `<div class="frow">
+      <div><div class="f-name">${i.name}</div><div class="f-day ${soon?'f-soon':''}">${diff===0?'Heute':diff===1?'Morgen':'in '+diff+' Tagen'}</div></div>
+      <div class="f-amt" style="${i.t==='ein'?'color:var(--green)':''}">${i.t==='fix'?'−':'+'}${fmt(i.amt)}</div>
+    </div>`;
+  }).join(''):'<div class="empty">Keine anstehenden Fälligkeiten.</div>';
+}
+
+renderAll();
+</script>
+</body>
+</html>
